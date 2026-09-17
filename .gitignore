@@ -1,0 +1,18 @@
+# GoLand 配置
+.idea/
+
+# 编译产物
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+go-crawler
+
+# 爬取结果（本地产物，不进仓库）
+/output/
+/downloads/
+
+# 临时文件
+*.tmp
+*.log
