@@ -18,13 +18,12 @@ func main() {
 	if err := http.ListenAndServe(":8080", nil); err != nil {
 		fmt.Println("服务器启动失败", err)
 	}
-	http.ListenAndServe(":8080", nil)
 
 }
 
 func fastHandler(w http.ResponseWriter, r *http.Request) {
 
-	fmt.Fprintf(w, "<html><body>fast!<body></html>")
+	fmt.Fprintf(w, "<html><body>fast!</body></html>")
 
 }
 
