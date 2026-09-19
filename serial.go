@@ -7,6 +7,7 @@ import (
 )
 
 type Result struct {
+	Index      int
 	URL        string
 	StatusCode int
 	Bytes      int
@@ -36,9 +37,11 @@ func DownloadAllSerial(urls []string) []Result {
 
 	results := make([]Result, 0, len(urls))
 
-	for _, url := range urls {
+	for i, url := range urls {
 
-		results = append(results, fetchOne(url))
+		r := fetchOne(url)
+		r.Index = i
+		results = append(results, r)
 	}
 
 	return results
