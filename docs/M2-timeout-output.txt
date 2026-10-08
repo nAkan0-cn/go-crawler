@@ -1,0 +1,34 @@
+M2-① 最终验收：2026-10-08
+gofmt / go build ./... / go vet ./...：通过
+测试服务器边界检查：使用最新源码临时副本，只替换监听端口，避免干扰现有 8080 服务。
+/slow | 预期=200ms | 实测=207ms
+/slow?ms=2000 | 预期=2000ms | 实测=2002ms
+/slow?ms=500 | 预期=500ms | 实测=504ms
+/slow?ms=0 | 预期=0ms | 实测=3ms
+/slow?ms=abc | 预期=200ms | 实测=202ms
+/slow?ms=-1 | 预期=200ms | 实测=203ms
+
+主程序：由实际项目源码 go build -race 编译，使用现有 localhost:8080 测试服务；依次输入 1、2、3。
+请输入你要选择串行下载（1）还是并行下载（2）或是退出（3）
+=== 串行 ===
+  [0] http://localhost:8080/fast                 200        31B  耗时=    11ms
+  [1] http://localhost:8080/slow                 200        49B  耗时=   201ms
+  [2] http://localhost:8080/slow                 200        49B  耗时=   201ms
+  [3] http://localhost:8080/slow                 200        49B  耗时=   201ms
+  [4] http://localhost:8080/slow?ms=2000         耗时=   501ms  请求失败: Get "http://localhost:8080/slow?ms=2000": context deadline exceeded
+  [5] http://localhost:8080/error                500        32B  耗时=     4ms
+  [6] http://localhost:8080/big                  200    100026B  耗时=     1ms
+成功 5 / 失败 2，总字节 = 100236，总耗时 = 1.12s
+请输入你要选择串行下载（1）还是并行下载（2）或是退出（3）
+=== 并行 ===
+  [0] http://localhost:8080/fast                 200        31B  耗时=     4ms
+  [1] http://localhost:8080/slow                 200        49B  耗时=   204ms
+  [2] http://localhost:8080/slow                 200        49B  耗时=   202ms
+  [3] http://localhost:8080/slow                 200        49B  耗时=   204ms
+  [4] http://localhost:8080/slow?ms=2000         耗时=   501ms  请求失败: Get "http://localhost:8080/slow?ms=2000": context deadline exceeded
+  [5] http://localhost:8080/error                500        32B  耗时=     1ms
+  [6] http://localhost:8080/big                  200    100026B  耗时=     1ms
+成功 5 / 失败 2，总字节 = 100236，总耗时 = 506ms
+请输入你要选择串行下载（1）还是并行下载（2）或是退出（3）
+
+最终验证：通过；主程序 -race 未报告数据竞争。

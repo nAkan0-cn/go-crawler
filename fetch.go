@@ -1,11 +1,8 @@
 package main
 
-import (
-	"sync"
-)
+import "sync"
 
 func DownloadAll(urls []string, workers int) []Result {
-
 	if workers <= 0 {
 		workers = 1
 	}
@@ -19,7 +16,7 @@ func DownloadAll(urls []string, workers int) []Result {
 		go func() {
 			defer wg.Done()
 			for i := range jobs {
-				r := fetchOne(urls[i])
+				r := fetchOneWithContext(urls[i])
 				r.Index = i
 				results <- r
 			}

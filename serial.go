@@ -1,11 +1,13 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"net/http"
 	"time"
 )
 
+// Result 记录一个 URL 的下载结果。Index 用于保持输出顺序。
 type Result struct {
 	Index      int
 	URL        string
@@ -15,34 +17,51 @@ type Result struct {
 	Duration   time.Duration
 }
 
+// fetchOne 是 select + time.After 的学习对照版。
+// 它限制调用方的等待时间，但不会取消后台的 HTTP 请求。
+// 串行和并发下载实际使用 fetchOneWithContext。
 func fetchOne(url string) Result {
-
 	start := time.Now()
+	// 一次请求只发送一个结果。即使调用方已经超时返回，后台也能发送后退出。
+	// 这个缓冲区不能停止仍在进行的 HTTP 请求。
+	resultCh := make(chan Result, 1)
 
-	resp, err := http.Get(url)
+	go func() {
+		resp, err := http.Get(url)
+		if err != nil {
+			resultCh <- Result{URL: url, Err: err, Duration: time.Since(start)}
+			return
+		}
+		defer resp.Body.Close()
 
-	if err != nil {
-		return Result{URL: url, Err: err, Duration: time.Since(start)}
+		n, err := io.Copy(io.Discard, resp.Body)
+		resultCh <- Result{
+			URL:        url,
+			StatusCode: resp.StatusCode,
+			Bytes:      int(n),
+			Err:        err,
+			Duration:   time.Since(start),
+		}
+	}()
+
+	select {
+	case result := <-resultCh:
+		return result
+	case <-time.After(requestTimeout):
+		return Result{
+			URL:      url,
+			Err:      fmt.Errorf("fetch timeout (%v)", requestTimeout),
+			Duration: time.Since(start),
+		}
 	}
-
-	defer resp.Body.Close()
-
-	n, err := io.Copy(io.Discard, resp.Body)
-
-	return Result{URL: url, StatusCode: resp.StatusCode, Bytes: int(n), Err: err, Duration: time.Since(start)}
-
 }
 
 func DownloadAllSerial(urls []string) []Result {
-
 	results := make([]Result, 0, len(urls))
-
 	for i, url := range urls {
-
-		r := fetchOne(url)
+		r := fetchOneWithContext(url)
 		r.Index = i
 		results = append(results, r)
 	}
-
 	return results
 }
