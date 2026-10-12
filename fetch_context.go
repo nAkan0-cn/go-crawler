@@ -14,16 +14,16 @@ const requestTimeout = 500 * time.Millisecond
 // context 的期限覆盖请求发送、等待响应和读取响应体。
 func fetchOneWithContext(url string) Result {
 	start := time.Now()
-	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), requestTimeout) //这行目的为创造一个带截止时间的context，ctx可以理解为一个500ms发出取消通知的一个通知卡，cancel为发出取消通知的函数
 	// 请求提前完成时也要清理 context 的计时资源。
-	defer cancel()
+	defer cancel() //函数退出时取消 ctx，并释放相关计时资源。
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil) //这行的目的才是创建一个带有500ms期限ctx的请求
 	if err != nil {
 		return Result{URL: url, Err: err, Duration: time.Since(start)}
 	}
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := http.DefaultClient.Do(req) //这行的目的为发送/执行请求
 	if err != nil {
 		return Result{URL: url, Err: err, Duration: time.Since(start)}
 	}
