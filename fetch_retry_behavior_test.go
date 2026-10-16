@@ -48,6 +48,10 @@ func TestFetchOneWithRetryHTTPResponse(t *testing.T) {
 			if int(calls.Load()) != tc.wantCalls {
 				t.Errorf("请求次数：实际%d，预期%d", calls.Load(), tc.wantCalls)
 			}
+			// AI新增：成功提前结束、HTTP失败耗尽和0重试都应保留实际次数。
+			if got.Attempts != tc.wantCalls {
+				t.Errorf("returned Attempts=%d, want %d", got.Attempts, tc.wantCalls)
+			}
 			if got.Err != nil {
 				t.Errorf("应正常收到HTTP响应，实际错误：%v", got.Err)
 			}
@@ -72,6 +76,9 @@ func TestFetchOneWithRetryInvalidURL(t *testing.T) {
 	if got.Err == nil {
 		t.Error("非法URL应返回错误")
 	}
+	if got.Attempts != 1 {
+		t.Errorf("invalid URL Attempts=%d, want 1", got.Attempts)
+	}
 	if got.URL != "://bad" {
 		t.Errorf("应保留原URL，实际%q", got.URL)
 	}
@@ -90,6 +97,9 @@ func TestFetchOneWithRetryReadErrorStopsCurrentStage(t *testing.T) {
 	got := fetchOneWithRetry(server.URL, 3, 0)
 	if calls.Load() != 1 {
 		t.Errorf("正文读取错误应停止当前阶段重试，实际请求%d次", calls.Load())
+	}
+	if got.Attempts != 1 {
+		t.Errorf("body read failure Attempts=%d, want 1", got.Attempts)
 	}
 	if !errors.Is(got.Err, io.ErrUnexpectedEOF) {
 		t.Errorf("应有正文读取错误，实际%v", got.Err)

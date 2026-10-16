@@ -8,6 +8,7 @@ import (
 )
 
 // Result 记录一个 URL 的下载结果。Index 用于保持输出顺序。
+// Attempts由重试入口记录实际单次下载调用次数，含首次；直接调用单次下载不累加它。
 type Result struct {
 	Index      int
 	URL        string
@@ -15,6 +16,7 @@ type Result struct {
 	Bytes      int
 	Err        error
 	Duration   time.Duration
+	Attempts   int
 }
 
 // fetchOne 是 select + time.After 的学习对照版。

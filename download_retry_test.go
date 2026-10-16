@@ -76,12 +76,16 @@ func TestDownloadRetryIntegration(t *testing.T) {
 			}
 			statuses := []int{200, 200, 503, 404, 200, 0}
 			bodies := []string{"recovered", "ok", "failed-3", "missing", "ok", ""}
+			wantAttempts := []int{2, 1, 3, 1, 1, 1} // AI新增：每个输入单独计数，非法URL也算一次调用。
 			for i, result := range got {
 				if result.Index != i || result.URL != urls[i] {
 					t.Errorf("result[%d]: Index=%d URL=%q, want input position/URL", i, result.Index, result.URL)
 				}
 				if result.StatusCode != statuses[i] || result.Bytes != len(bodies[i]) {
 					t.Errorf("result[%d]: status=%d bytes=%d, want status=%d bytes=%d", i, result.StatusCode, result.Bytes, statuses[i], len(bodies[i]))
+				}
+				if result.Attempts != wantAttempts[i] {
+					t.Errorf("result[%d]: Attempts=%d, want %d", i, result.Attempts, wantAttempts[i])
 				}
 				if (result.Err != nil) != (i == 5) {
 					t.Errorf("result[%d]: unexpected Err=%v", i, result.Err)

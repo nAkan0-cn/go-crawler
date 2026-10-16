@@ -67,7 +67,9 @@ func shouldRetryError(err error) bool {
 // maxRetries不小于0，最多尝试maxRetries+1次；0次重试也会请求一次。
 // 每轮复用fetchOneWithContext的500ms期限及该轮资源清理。
 // 存在错误时先分类：单次截止时间或网络超时可重试，取消与其他错误停止；无错误才判断5xx。
-// 返回最后一次完整Result，Duration覆盖整个调用。
+// 返回最后一次完整Result，Duration覆盖整个调用，Attempts记录实际尝试总数。
+// 2026-10-16：本人新增计数；首版计数和写回被continue/break绕过，经控制流提示后移到每轮公共路径。
+// 21:45:22保存版计数位于单次调用之后、错误及状态分支之前；核心由本人修改，边界断言由AI补充。
 // initialBackoff不小于0；首次立即请求，实际重试前以该初始间隔逐次翻倍等待。
 // 初始100ms且允许重试3次时等待100/200/400ms；共享默认重试2次，只等100/200ms。
 // 串行/worker已接入，完整网络错误分类后续扩展。
@@ -81,6 +83,7 @@ func shouldRetryError(err error) bool {
 // 10/14 14:04：本人12:25:37保存版新增七组等待用例与全部旧测试、build/vet实际通过。
 func fetchOneWithRetry(url string, maxRetries int, initialBackoff time.Duration) Result {
 
+	atttemps := 0
 	var last Result
 	start := time.Now()
 	wait := 1 //初始等待倍率，以2的n次幂速度递增
@@ -94,6 +97,8 @@ func fetchOneWithRetry(url string, maxRetries int, initialBackoff time.Duration)
 			wait *= 2
 		}
 		last = fetchOneWithContext(url)
+		atttemps++
+		last.Attempts = atttemps
 
 		if last.Err != nil {
 			if shouldRetryError(last.Err) {

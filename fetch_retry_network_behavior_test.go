@@ -38,6 +38,9 @@ func TestFetchOneWithRetryNetworkTimeoutThenSuccess(t *testing.T) {
 	if r.URL != "http://retry.test/item" {
 		t.Errorf("最终URL不符合预期，期望URL:http://retry.test/item,实际URL:%v", r.URL)
 	}
+	if r.Attempts != 2 {
+		t.Errorf("尝试次数不符合预期，期望尝试次数:2,实际尝试次数%v", r.Attempts)
+	}
 }
 
 // installRetryNetworkTransport 暂时把默认客户端换为可控传输，测试结束自动还原。
@@ -105,6 +108,10 @@ func TestFetchOneWithRetryNetworkErrorBoundaries(t *testing.T) {
 			got := fetchOneWithRetry(url, tc.maxRetries, 0)
 			if probe.calls.Load() != tc.wantCalls {
 				t.Errorf("attempts=%d, want %d", probe.calls.Load(), tc.wantCalls)
+			}
+			// AI新增：核对返回计数，不能只检查辅助实际调用次数。
+			if got.Attempts != int(tc.wantCalls) {
+				t.Errorf("returned Attempts=%d, want %d", got.Attempts, tc.wantCalls)
 			}
 			if !errors.Is(got.Err, probe.timeoutErr) {
 				t.Errorf("last error=%v, want wrapped %v", got.Err, probe.timeoutErr)
