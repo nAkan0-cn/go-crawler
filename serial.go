@@ -19,7 +19,7 @@ type Result struct {
 
 // fetchOne 是 select + time.After 的学习对照版。
 // 它限制调用方的等待时间，但不会取消后台的 HTTP 请求。
-// 串行和并发下载实际使用 fetchOneWithContext。
+// 串行和并发下载实际使用fetchOneWithRetry，每轮内部复用fetchOneWithContext。
 func fetchOne(url string) Result {
 	start := time.Now()
 	// 一次请求只发送一个结果。即使调用方已经超时返回，后台也能发送后退出。
@@ -56,10 +56,12 @@ func fetchOne(url string) Result {
 	}
 }
 
+// DownloadAllSerial 按输入顺序下载，使用共享重试配置并由调用层填写Index。
+// 2026-10-14：本人按配置/参数讲解接入，首版正确；AI入口用例与完整test/vet/build通过。
 func DownloadAllSerial(urls []string) []Result {
 	results := make([]Result, 0, len(urls))
 	for i, url := range urls {
-		r := fetchOneWithContext(url)
+		r := fetchOneWithRetry(url, defaultMaxRetries, defaultInitiaBackoff)
 		r.Index = i
 		results = append(results, r)
 	}

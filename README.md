@@ -8,6 +8,45 @@
 
 ---
 
+## 文件和函数导览（2026-10-15）
+
+10/15本人已完成的行为测试在 `fetch_retry_network_behavior_test.go`：
+`TestFetchOneWithRetryNetworkTimeoutThenSuccess`。
+该测试的调用与断言由本人实现并已验收；同文件的安装函数、传输类型和边界用例是AI辅助。
+
+程序文件：
+
+| 文件 | 包含的函数/类型 | 用途 |
+|---|---|---|
+| `main.go` | `main`、`printResults` | 菜单入口和打印结果 |
+| `serial.go` | `Result`、`DownloadAllSerial`、`fetchOne` | 结果类型、串行下载；fetchOne是旧超时对照版 |
+| `fetch.go` | `DownloadAll` | worker并发下载和按Index收集结果 |
+| `fetch_context.go` | `fetchOneWithContext` | 进行一次带500ms期限的下载 |
+| `fetch_retry.go` | `shouldRetryHTTPStatus`、`shouldRetryError`、`fetchOneWithRetry` | 判断是否重试、有限循环和等待配置 |
+| `testserver/main.go` | `main`、四个Handler | 手动运行下载器时使用的本地HTTP服务 |
+
+测试文件：
+
+| 文件 | 主要测试/作用 |
+|---|---|
+| **`fetch_retry_network_behavior_test.go`** | **本人已实现并通过：`TestFetchOneWithRetryNetworkTimeoutThenSuccess`；下方`installRetryNetworkTransport`和`RoundTrip`是辅助** |
+| `fetch_retry_network_error_test.go` | `TestShouldRetryErrorNetworkKinds`：真实内存连接I/O超时、非超时与取消优先 |
+| `fetch_retry_error_test.go` | `TestShouldRetryError`：最初六组错误分类 |
+| `fetch_retry_test.go` | `TestShouldRetryHTTPStatus`：HTTP状态码分类 |
+| `fetch_retry_behavior_test.go` | HTTP状态重试次数、非法URL、读取错误、总耗时 |
+| `fetch_retry_timeout_test.go` | context期限触发的重试、次数耗尽和错误收尾 |
+| `fetch_retry_backoff_test.go` | 首次不等、等待递增、零间隔、无尾等 |
+| `download_retry_test.go` | 串行/worker接入、顺序/编号/并发上限和空输入 |
+| `fetch_context_test.go` | 单次下载的成功、超时、500、非法URL和表驱动 |
+
+调用关系：菜单 → 串行/worker → `fetchOneWithRetry` → `fetchOneWithContext`。
+重试函数调用两个分类函数，决定下一步是否继续。
+
+`*_test.go` 是验证代码；普通 `.go` 文件实现下载器。今后布置练习时直接给文件、函数和定位行，不要求先在目录里搜索。
+
+
+---
+
 ## 一、总目标
 
 一个命令行爬虫：
@@ -23,13 +62,13 @@
 
 ## 二、里程碑与当前进度
 
-截至 2026-10-08：M1 已完成，M2-① 请求超时已通过验收，待提交；重试和限流尚未实现。
+截至2026-10-15：M1已完成，M2-①请求超时已提交；M2-②限定GET的重试/等待/串行worker接入已于10/14验收。10/15新增网络超时分类11条/vet通过，本人网络超时后成功测试与AI五组边界、全套test/vet/build及相关race检查已通过。限流、M3/M4按学习计划v3为可选。
 
 | 里程碑 | 做什么 | 当前状态 | 主要用到 |
 |---|---|---|---|
 | M1 | 并发下载器核心 | 已完成：4 worker，812ms → 201ms，4.04x | goroutine / WaitGroup / channel / Worker Pool |
 | M2-① | 请求超时与取消 | 已验收：2000ms 慢请求约 501ms 返回超时 | select / time.After / context |
-| M2-② | 重试与退避 | 待实现 | 错误处理 / time |
+| M2-② | 重试与退避 | 本阶段已验收；其他网络错误规则按后续范围扩展 | 错误处理 / time |
 | M2-③ | 限流 | 待实现 | time.Ticker |
 | M3 | 提取链接与去重 | 后续迭代 | Mutex / map / regexp |
 | M4 | 多页爬取与结果落盘 | 后续迭代 | 综合 |

@@ -13,7 +13,7 @@ import (
 )
 
 // AI提供验证辅助代码；fetchOneWithRetry核心逻辑由本人在教学后编写。
-// 当前阶段：仅按HTTP状态重试，其他请求或正文读取错误先停止。
+// 本阶段HTTP5xx和单次截止时间可重试；非截止的请求或正文错误先停止。
 func TestFetchOneWithRetryHTTPResponse(t *testing.T) {
 	cases := []struct {
 		name       string
@@ -43,7 +43,7 @@ func TestFetchOneWithRetryHTTPResponse(t *testing.T) {
 			}))
 			defer server.Close()
 			start := time.Now()
-			got := fetchOneWithRetry(server.URL, tc.maxRetries)
+			got := fetchOneWithRetry(server.URL, tc.maxRetries, 0)
 			elapsed := time.Since(start)
 			if int(calls.Load()) != tc.wantCalls {
 				t.Errorf("请求次数：实际%d，预期%d", calls.Load(), tc.wantCalls)
@@ -68,7 +68,7 @@ func TestFetchOneWithRetryHTTPResponse(t *testing.T) {
 }
 
 func TestFetchOneWithRetryInvalidURL(t *testing.T) {
-	got := fetchOneWithRetry("://bad", 3)
+	got := fetchOneWithRetry("://bad", 3, 0)
 	if got.Err == nil {
 		t.Error("非法URL应返回错误")
 	}
@@ -77,7 +77,7 @@ func TestFetchOneWithRetryInvalidURL(t *testing.T) {
 	}
 }
 
-// HTTP500且正文读取失败时，本阶段Err停止规则优先，不继续重试。
+// HTTP500且非截止的正文读取错误出现时，错误停止规则优先，不因500继续重试。
 func TestFetchOneWithRetryReadErrorStopsCurrentStage(t *testing.T) {
 	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -87,7 +87,7 @@ func TestFetchOneWithRetryReadErrorStopsCurrentStage(t *testing.T) {
 		fmt.Fprint(w, "x")
 	}))
 	defer server.Close()
-	got := fetchOneWithRetry(server.URL, 3)
+	got := fetchOneWithRetry(server.URL, 3, 0)
 	if calls.Load() != 1 {
 		t.Errorf("正文读取错误应停止当前阶段重试，实际请求%d次", calls.Load())
 	}
@@ -109,7 +109,7 @@ func TestFetchOneWithRetryTotalDuration(t *testing.T) {
 	}))
 	defer server.Close()
 	start := time.Now()
-	got := fetchOneWithRetry(server.URL, 2)
+	got := fetchOneWithRetry(server.URL, 2, 0)
 	elapsed := time.Since(start)
 	if calls.Load() != 3 || got.Err != nil || got.StatusCode != 500 {
 		t.Fatalf("应完成3轮正常HTTP500响应，实际请求%d次，结果%+v", calls.Load(), got)
