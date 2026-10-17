@@ -8,7 +8,7 @@
 
 ---
 
-## 文件和函数导览（2026-10-15）
+## 文件和函数导览（2026-10-17）
 
 10/15本人已完成的行为测试在 `fetch_retry_network_behavior_test.go`：
 `TestFetchOneWithRetryNetworkTimeoutThenSuccess`。
@@ -18,7 +18,7 @@
 
 | 文件 | 包含的函数/类型 | 用途 |
 |---|---|---|
-| `main.go` | `main`、`printResults` | 菜单入口和打印结果 |
+| `main.go` | `DownloadSummary`、`summarizeResults`、`main`、`printResults` | 整批汇总类型/统计函数、菜单和打印；逐条尝试次数及整批重试任务数 |
 | `serial.go` | `Result`、`DownloadAllSerial`、`fetchOne` | 结果类型、串行下载；fetchOne是旧超时对照版 |
 | `fetch.go` | `DownloadAll` | worker并发下载和按Index收集结果 |
 | `fetch_context.go` | `fetchOneWithContext` | 进行一次带500ms期限的下载 |
@@ -36,11 +36,19 @@
 | `fetch_retry_behavior_test.go` | HTTP状态重试次数、非法URL、读取错误、总耗时 |
 | `fetch_retry_timeout_test.go` | context期限触发的重试、次数耗尽和错误收尾 |
 | `fetch_retry_backoff_test.go` | 首次不等、等待递增、零间隔、无尾等 |
-| `download_retry_test.go` | 串行/worker接入、顺序/编号/并发上限和空输入 |
+| `download_retry_test.go` | 顶部本人测试 `TestSummarizeResultsMixed`；AI汇总边界 `TestSummarizeResultsBoundaries`；原串行/worker接入与空输入 |
 | `fetch_context_test.go` | 单次下载的成功、超时、500、非法URL和表驱动 |
 
 调用关系：菜单 → 串行/worker → `fetchOneWithRetry` → `fetchOneWithContext`。
 重试函数调用两个分类函数，决定下一步是否继续。
+下载结果返回菜单后，printResults调用summarizeResults计算整批统计，再打印；汇总函数本身不发送请求。
+
+10/17本人新增统计核心及顶部Mixed测试，后者五条断言首版通过；核心首版成功计数和尝试重复计数经提示修正。
+AI补六组边界，打印接入由本人完成，汇总漏项和Printf括号经提示修正。
+最终全套test、vet、build和差异检查通过；固定四条测试数据得到成功2、失败2、总字节35、总尝试7、重试任务2，空输入全零。
+总尝试包含首次；重试任务是Attempts>1的输入条数，相同URL的不同任务分别计数。
+TotalBytes只汇总每条最终Result中的Bytes，含失败已读字节；不代表所有历史尝试的总传输字节。
+逐条/空输入打印已用临时观察辅助核对并清理辅助文件，该观察不冒充计时压测或额外断言测试。
 
 `*_test.go` 是验证代码；普通 `.go` 文件实现下载器。今后布置练习时直接给文件、函数和定位行，不要求先在目录里搜索。
 

@@ -10,6 +10,33 @@ import (
 	"time"
 )
 
+func TestSummarizeResultsMixed(t *testing.T) {
+
+	results := []Result{
+		{StatusCode: 200, Err: nil, Bytes: 10, Attempts: 1},
+		{StatusCode: 200, Err: nil, Bytes: 20, Attempts: 2},
+		{StatusCode: 503, Err: nil, Bytes: 5, Attempts: 3},
+		{StatusCode: 0, Err: fmt.Errorf("测试请求错误"), Bytes: 0, Attempts: 1},
+	}
+	got := summarizeResults(results)
+
+	if got.Success != 2 {
+		t.Errorf("成功下载数量不符合预期,期望：2,实际:%v", got.Success)
+	}
+	if got.Failed != 2 {
+		t.Errorf("下载失败数量不符合预期,期望:2,实际:%v", got.Failed)
+	}
+	if got.TotalBytes != 35 {
+		t.Errorf("下载合计字节数不符合预期,期望下载字节数:35,实际下载字节数:%v", got.TotalBytes)
+	}
+	if got.TotalAttempts != 7 {
+		t.Errorf("总共的尝试次数不符合预期，期望总共尝试次数:7，实际总尝试次数:%v", got.TotalAttempts)
+	}
+	if got.RetriedTasks != 2 {
+		t.Errorf("总共的重试任务不符合预期，期望总共重试任务:2,实际总共重试任务:%v", got.RetriedTasks)
+	}
+}
+
 // AI提供接入验证辅助；共享配置与两处调用由本人在需求讲解后修改。
 // 通过真实下载入口检查请求次数、最后结果、重复URL的Index和worker上限。
 func TestDownloadRetryIntegration(t *testing.T) {
@@ -123,5 +150,62 @@ func TestDownloadRetryEmptyInput(t *testing.T) {
 				t.Errorf("workers=%d empty input: %v", workers, got)
 			}
 		}
+	}
+}
+
+// AI提供汇总边界验证；统计核心与待补的Mixed代表测试由本人编写。
+func TestSummarizeResultsBoundaries(t *testing.T) {
+	cases := []struct {
+		name    string
+		results []Result
+		want    DownloadSummary
+	}{
+		{
+			name:    "nil_input",
+			results: nil,
+			want:    DownloadSummary{},
+		},
+		{
+			name:    "empty_input",
+			results: []Result{},
+			want:    DownloadSummary{},
+		},
+		{
+			name: "all_success_first_attempt",
+			results: []Result{
+				{StatusCode: 200, Bytes: 10, Attempts: 1},
+				{StatusCode: 204, Attempts: 1},
+			},
+			want: DownloadSummary{Success: 2, TotalBytes: 10, TotalAttempts: 2},
+		},
+		{
+			name: "failure_bytes_and_request_error",
+			results: []Result{
+				{StatusCode: 503, Bytes: 5, Attempts: 3},
+				{StatusCode: 200, Bytes: 2, Attempts: 1, Err: fmt.Errorf("test response read failure")},
+			},
+			want: DownloadSummary{Failed: 2, TotalBytes: 7, TotalAttempts: 4, RetriedTasks: 1},
+		},
+		{
+			name: "duplicate_url_inputs_are_separate_tasks",
+			results: []Result{
+				{URL: "http://summary.test/same", StatusCode: 200, Bytes: 3, Attempts: 2},
+				{URL: "http://summary.test/same", StatusCode: 503, Bytes: 5, Attempts: 3},
+			},
+			want: DownloadSummary{Success: 1, Failed: 1, TotalBytes: 8, TotalAttempts: 5, RetriedTasks: 2},
+		},
+		{
+			name:    "http404_without_go_error_is_failure",
+			results: []Result{{StatusCode: 404, Bytes: 7, Attempts: 1}},
+			want:    DownloadSummary{Failed: 1, TotalBytes: 7, TotalAttempts: 1},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := summarizeResults(tc.results)
+			if got != tc.want {
+				t.Errorf("summary=%+v, want %+v", got, tc.want)
+			}
+		})
 	}
 }
