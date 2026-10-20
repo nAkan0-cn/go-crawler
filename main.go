@@ -13,6 +13,18 @@ type DownloadSummary struct {
 	RetriedTasks  int //Attempts > 1 的任务条数
 }
 
+func countRecoveredTasks(result []Result) int {
+
+	count := 0
+
+	for _, res := range result {
+		if res.Attempts > 1 && res.Err == nil && res.StatusCode < 400 {
+			count++
+		}
+	}
+	return count
+}
+
 func summarizeResults(results []Result) DownloadSummary {
 
 	sum := DownloadSummary{}
