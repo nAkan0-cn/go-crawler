@@ -81,7 +81,7 @@ func shouldRetryError(err error) bool {
 // 等待首版首次多等/硬编码100/先翻倍；改用参数后又重复乘Millisecond，随后首次continue误跳请求。
 // 本人经单位与跳过范围讲解后修正；AI未代改核心，不据此记独立稳定掌握。
 // 10/14 14:04：本人12:25:37保存版新增七组等待用例与全部旧测试、build/vet实际通过。
-func fetchOneWithRetry(url string, maxRetries int, initialBackoff time.Duration) Result {
+func fetchOneWithRetry(url string, path string, maxRetries int, initialBackoff time.Duration) Result {
 
 	atttemps := 0
 	var last Result
@@ -96,7 +96,7 @@ func fetchOneWithRetry(url string, maxRetries int, initialBackoff time.Duration)
 			time.Sleep(d)
 			wait *= 2
 		}
-		last = fetchOneWithContext(url)
+		last = fetchOneWithContext(url, path)
 		atttemps++
 		last.Attempts = atttemps
 

@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"log"
+	"os"
 	"time"
 )
 
@@ -67,25 +69,72 @@ func main() {
 		"http://localhost:8080/error",
 		"http://localhost:8080/big",
 	}
+	urlss := []string{
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+		"http://localhost:8080/slow",
+	}
+
+	err := os.MkdirAll("downloads", 0o755)
+	if err != nil {
+		log.Println(err)
+	}
 
 	var choice int
 	for {
-		fmt.Println("请输入你要选择串行下载（1）还是并行下载（2）或是退出（3）")
+		fmt.Println("请输入你要选择串行下载（1）还是并行下载（2）退出（3）或是测试(4)")
 		fmt.Scanln(&choice)
 
 		switch choice {
 		case 1:
 			start := time.Now()
-			ans := DownloadAllSerial(urls)
+			ans := DownloadAllSerial(urls, "downloads")
 			total := time.Since(start)
 			printResults("串行", ans, total)
 		case 2:
 			start := time.Now()
-			ans := DownloadAll(urls, 4)
+			ans := DownloadAll(urls, 4, "downloads")
 			total := time.Since(start)
 			printResults("并行", ans, total)
 		case 3:
 			return
+		case 4:
+			start := time.Now()
+			ans := DownloadAllSerial(urlss, "downloads")
+			total := time.Since(start)
+			printResults("串行", ans, total)
+
+			start = time.Now()
+			ans = DownloadAll(urlss, 1, "downloads")
+			total = time.Since(start)
+			printResults("一个并发", ans, total)
+
+			start = time.Now()
+			ans = DownloadAll(urlss, 4, "downloads")
+			total = time.Since(start)
+			printResults("四个并发", ans, total)
+
+			start = time.Now()
+			ans = DownloadAll(urlss, 8, "downloads")
+			total = time.Since(start)
+			printResults("八个并发", ans, total)
 		}
 	}
 }
@@ -97,11 +146,11 @@ func printResults(title string, results []Result, total time.Duration) {
 
 	for _, r := range results {
 		if r.Err != nil {
-			fmt.Printf("  [%d] %-42s 耗时=%8v  请求失败: %v  尝试次数: %v\n",
-				r.Index, r.URL, r.Duration.Round(time.Millisecond), r.Err, r.Attempts)
+			fmt.Printf("  [%d] %-42s 耗时=%8v  请求失败: %v  尝试次数: %v  保存路径: %v\n",
+				r.Index, r.URL, r.Duration.Round(time.Millisecond), r.Err, r.Attempts, r.Path)
 		} else {
-			fmt.Printf("  [%d] %-42s %3d  %8dB  耗时=%8v   尝试次数：%v\n",
-				r.Index, r.URL, r.StatusCode, r.Bytes, r.Duration.Round(time.Millisecond), r.Attempts)
+			fmt.Printf("  [%d] %-42s %3d  %8dB  耗时=%8v   尝试次数：%v  保存路径: %v \n",
+				r.Index, r.URL, r.StatusCode, r.Bytes, r.Duration.Round(time.Millisecond), r.Attempts, r.Path)
 		}
 	}
 

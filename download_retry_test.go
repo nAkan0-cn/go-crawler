@@ -45,10 +45,10 @@ func TestDownloadRetryIntegration(t *testing.T) {
 		download func([]string) []Result
 		limit    int64
 	}{
-		{"serial", DownloadAllSerial, 1},
-		{"workers_2", func(urls []string) []Result { return DownloadAll(urls, 2) }, 2},
-		{"workers_0_fallback", func(urls []string) []Result { return DownloadAll(urls, 0) }, 1},
-		{"workers_negative_fallback", func(urls []string) []Result { return DownloadAll(urls, -2) }, 1},
+		{"serial", func(urls []string) []Result { return DownloadAllSerial(urls, "") }, 1},
+		{"workers_2", func(urls []string) []Result { return DownloadAll(urls, 2, "") }, 2},
+		{"workers_0_fallback", func(urls []string) []Result { return DownloadAll(urls, 0, "") }, 1},
+		{"workers_negative_fallback", func(urls []string) []Result { return DownloadAll(urls, -2, "") }, 1},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -142,11 +142,11 @@ func TestDownloadRetryIntegration(t *testing.T) {
 
 func TestDownloadRetryEmptyInput(t *testing.T) {
 	for _, urls := range [][]string{nil, {}} {
-		if got := DownloadAllSerial(urls); len(got) != 0 {
+		if got := DownloadAllSerial(urls, ""); len(got) != 0 {
 			t.Errorf("serial empty input: %v", got)
 		}
 		for _, workers := range []int{-1, 0, 2} {
-			if got := DownloadAll(urls, workers); len(got) != 0 {
+			if got := DownloadAll(urls, workers, ""); len(got) != 0 {
 				t.Errorf("workers=%d empty input: %v", workers, got)
 			}
 		}

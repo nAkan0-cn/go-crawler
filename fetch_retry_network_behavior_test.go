@@ -21,7 +21,7 @@ func TestFetchOneWithRetryNetworkTimeoutThenSuccess(t *testing.T) {
 
 	probe := installRetryNetworkTransport(t, false)
 
-	r := fetchOneWithRetry("http://retry.test/item", 2, 0)
+	r := fetchOneWithRetry("http://retry.test/item", "", 2, 0)
 
 	if probe.calls.Load() != 2 {
 		t.Errorf("尝试次数不符合预期，期望尝试:2次，实际尝试:%v次", probe.calls.Load())
@@ -105,7 +105,7 @@ func TestFetchOneWithRetryNetworkErrorBoundaries(t *testing.T) {
 				probe.timeoutErr = tc.failure
 			}
 			url := "http://retry.test/item"
-			got := fetchOneWithRetry(url, tc.maxRetries, 0)
+			got := fetchOneWithRetry(url, "", tc.maxRetries, 0)
 			if probe.calls.Load() != tc.wantCalls {
 				t.Errorf("attempts=%d, want %d", probe.calls.Load(), tc.wantCalls)
 			}

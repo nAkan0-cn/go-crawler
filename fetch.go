@@ -1,11 +1,15 @@
 package main
 
-import "sync"
+import (
+	"fmt"
+	"path/filepath"
+	"sync"
+)
 
 // DownloadAll 在worker内完成当前URL的重试/等待，再领取下一任务。
 // 调用层填写Index、收集层按Index保持输入顺序；workers<=0仍按1处理。
 // 2026-10-14：本人按讲解首版接入正确，AI入口/空输入与race检查通过。
-func DownloadAll(urls []string, workers int) []Result {
+func DownloadAll(urls []string, workers int, dir string) []Result {
 	if workers <= 0 {
 		workers = 1
 	}
@@ -19,7 +23,13 @@ func DownloadAll(urls []string, workers int) []Result {
 		go func() {
 			defer wg.Done()
 			for i := range jobs {
-				r := fetchOneWithRetry(urls[i], defaultMaxRetries, defaultInitiaBackoff)
+				if dir != "" {
+					r := fetchOneWithRetry(urls[i], filepath.Join(dir, fmt.Sprintf("%03d.html", i)), defaultMaxRetries, defaultInitiaBackoff)
+					r.Index = i
+					results <- r
+					continue
+				}
+				r := fetchOneWithRetry(urls[i], "", defaultMaxRetries, defaultInitiaBackoff)
 				r.Index = i
 				results <- r
 			}

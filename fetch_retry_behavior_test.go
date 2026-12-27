@@ -43,7 +43,7 @@ func TestFetchOneWithRetryHTTPResponse(t *testing.T) {
 			}))
 			defer server.Close()
 			start := time.Now()
-			got := fetchOneWithRetry(server.URL, tc.maxRetries, 0)
+			got := fetchOneWithRetry(server.URL, "", tc.maxRetries, 0)
 			elapsed := time.Since(start)
 			if int(calls.Load()) != tc.wantCalls {
 				t.Errorf("请求次数：实际%d，预期%d", calls.Load(), tc.wantCalls)
@@ -72,7 +72,7 @@ func TestFetchOneWithRetryHTTPResponse(t *testing.T) {
 }
 
 func TestFetchOneWithRetryInvalidURL(t *testing.T) {
-	got := fetchOneWithRetry("://bad", 3, 0)
+	got := fetchOneWithRetry("://bad", "", 3, 0)
 	if got.Err == nil {
 		t.Error("非法URL应返回错误")
 	}
@@ -94,7 +94,7 @@ func TestFetchOneWithRetryReadErrorStopsCurrentStage(t *testing.T) {
 		fmt.Fprint(w, "x")
 	}))
 	defer server.Close()
-	got := fetchOneWithRetry(server.URL, 3, 0)
+	got := fetchOneWithRetry(server.URL, "", 3, 0)
 	if calls.Load() != 1 {
 		t.Errorf("正文读取错误应停止当前阶段重试，实际请求%d次", calls.Load())
 	}
@@ -119,7 +119,7 @@ func TestFetchOneWithRetryTotalDuration(t *testing.T) {
 	}))
 	defer server.Close()
 	start := time.Now()
-	got := fetchOneWithRetry(server.URL, 2, 0)
+	got := fetchOneWithRetry(server.URL, "", 2, 0)
 	elapsed := time.Since(start)
 	if calls.Load() != 3 || got.Err != nil || got.StatusCode != 500 {
 		t.Fatalf("应完成3轮正常HTTP500响应，实际请求%d次，结果%+v", calls.Load(), got)

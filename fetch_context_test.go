@@ -28,7 +28,7 @@ func TestFetchOneWithContextSuccess(t *testing.T) {
 	server := httptest.NewServer(handler) //创造并启动一个临时http服务，返回的对象保存在server变量中
 	defer server.Close()                  //测试函数退出时关闭临时 HTTP 服务
 
-	result := fetchOneWithContext(server.URL) //下载响应正文，返回 Result，保存在变量 result 中。
+	result := fetchOneWithContext(server.URL, "") //下载响应正文，返回 Result，保存在变量 result 中。
 
 	if result.Err != nil {
 
@@ -69,7 +69,7 @@ func TestFetchOneWithContextTimeout(t *testing.T) {
 	defer server.Close()
 
 	start := time.Now()
-	result := fetchOneWithContext(server.URL)
+	result := fetchOneWithContext(server.URL, "")
 	elapsed := time.Since(start)
 
 	if elapsed > 1500*time.Millisecond || elapsed < 400*time.Millisecond {
@@ -107,7 +107,7 @@ func TestFetchOneWithContextHTTP500(t *testing.T) {
 
 	server := httptest.NewServer(handler)
 	defer server.Close()
-	result := fetchOneWithContext(server.URL)
+	result := fetchOneWithContext(server.URL, "")
 
 	if result.Err != nil {
 
@@ -137,7 +137,7 @@ func TestFetchOneWithContextHTTP500(t *testing.T) {
 // 验证：实际非法地址场景 PASS；AI 临时副本模拟漏报错误（Err 为 nil）后 FAIL。
 func TestFetchOneWithContextInvalidURL(t *testing.T) {
 
-	result := fetchOneWithContext("://bad")
+	result := fetchOneWithContext("://bad", "")
 
 	if result.Err == nil {
 		t.Errorf("期望非法 URL 返回错误，实际 Err：%v", result.Err)
@@ -184,7 +184,7 @@ func TestFetchOneWithContextHTTPResponse(t *testing.T) {
 
 			server := httptest.NewServer(handler)
 			defer server.Close()
-			result := fetchOneWithContext(server.URL)
+			result := fetchOneWithContext(server.URL, "")
 
 			if result.Err != nil {
 				t.Fatalf("下载失败: %v", result.Err)

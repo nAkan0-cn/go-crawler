@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"path/filepath"
 	"time"
 )
 
@@ -17,6 +18,7 @@ type Result struct {
 	Err        error
 	Duration   time.Duration
 	Attempts   int
+	Path       string
 }
 
 // fetchOne 是 select + time.After 的学习对照版。
@@ -60,10 +62,16 @@ func fetchOne(url string) Result {
 
 // DownloadAllSerial 按输入顺序下载，使用共享重试配置并由调用层填写Index。
 // 2026-10-14：本人按配置/参数讲解接入，首版正确；AI入口用例与完整test/vet/build通过。
-func DownloadAllSerial(urls []string) []Result {
+func DownloadAllSerial(urls []string, dir string) []Result {
 	results := make([]Result, 0, len(urls))
 	for i, url := range urls {
-		r := fetchOneWithRetry(url, defaultMaxRetries, defaultInitiaBackoff)
+		if dir != "" {
+			r := fetchOneWithRetry(url, filepath.Join(dir, fmt.Sprintf("%03d.html", i)), defaultMaxRetries, defaultInitiaBackoff)
+			r.Index = i
+			results = append(results, r)
+			continue
+		}
+		r := fetchOneWithRetry(url, "", defaultMaxRetries, defaultInitiaBackoff)
 		r.Index = i
 		results = append(results, r)
 	}

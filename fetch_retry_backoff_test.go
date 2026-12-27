@@ -53,7 +53,7 @@ func TestFetchOneWithRetryBackoff(t *testing.T) {
 			}))
 			defer server.Close()
 			start := time.Now()
-			got := fetchOneWithRetry(server.URL, tc.maxRetries, tc.initial)
+			got := fetchOneWithRetry(server.URL, "", tc.maxRetries, tc.initial)
 			elapsed := time.Since(start)
 			actualCalls := len(requestTimes)
 			starts := make([]time.Time, 0, actualCalls)

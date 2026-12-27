@@ -40,7 +40,7 @@ func TestFetchOneWithRetryDeadline(t *testing.T) {
 			}))
 			defer server.Close()
 			start := time.Now()
-			got := fetchOneWithRetry(server.URL, tc.maxRetries, 0)
+			got := fetchOneWithRetry(server.URL, "", tc.maxRetries, 0)
 			elapsed := time.Since(start)
 			if int(calls.Load()) != tc.wantCalls {
 				t.Errorf("实际请求%d次，预期%d次", calls.Load(), tc.wantCalls)
@@ -87,7 +87,7 @@ func TestFetchOneWithRetryNonRetryErrorTotalDuration(t *testing.T) {
 	}))
 	defer server.Close()
 	start := time.Now()
-	got := fetchOneWithRetry(server.URL, 3, 0)
+	got := fetchOneWithRetry(server.URL, "", 3, 0)
 	elapsed := time.Since(start)
 	if calls.Load() != 2 {
 		t.Errorf("不可重试错误应在第二次结束，实际%d次", calls.Load())
