@@ -8,8 +8,7 @@ import (
 	"time"
 )
 
-// Result 记录一个 URL 的下载结果。Index 用于保持输出顺序。
-// Attempts由重试入口记录实际单次下载调用次数，含首次；直接调用单次下载不累加它。
+// Result 是一个网址的下载结果。Index 是它在输入里的位置，Attempts 是一共请求了几次，Path 是存到了哪里（没存就是空的）。
 type Result struct {
 	Index      int
 	URL        string
@@ -21,13 +20,11 @@ type Result struct {
 	Path       string
 }
 
-// fetchOne 是 select + time.After 的学习对照版。
-// 它限制调用方的等待时间，但不会取消后台的 HTTP 请求。
-// 串行和并发下载实际使用fetchOneWithRetry，每轮内部复用fetchOneWithContext。
+// fetchOne 用 select 和 time.After 做超时，留着和 fetchOneWithContext 对照：
+// 它到时间只是不再等了，后台的请求还在继续；用 ctx 才能让请求真正停下。实际下载不用它。
 func fetchOne(url string) Result {
 	start := time.Now()
-	// 一次请求只发送一个结果。即使调用方已经超时返回，后台也能发送后退出。
-	// 这个缓冲区不能停止仍在进行的 HTTP 请求。
+	// 容量是 1：调用方已经超时走了，后台也能把结果放进去再退出，不会一直卡住。
 	resultCh := make(chan Result, 1)
 
 	go func() {
@@ -60,14 +57,13 @@ func fetchOne(url string) Result {
 	}
 }
 
-// DownloadAllSerial 按输入顺序下载，使用共享重试配置并由调用层填写Index。
-// 2026-10-14：本人按配置/参数讲解接入，首版正确；AI入口用例与完整test/vet/build通过。
+// DownloadAllSerial 一个一个下载，用来和 DownloadAll 比时间。
 func DownloadAllSerial(urls []string, dir string) []Result {
 	results := make([]Result, 0, len(urls))
 	for i, url := range urls {
 		if dir != "" {
-			r := fetchOneWithRetry(url, filepath.Join(dir, fmt.Sprintf("%03d.html", i)), defaultMaxRetries, defaultInitiaBackoff)
-			r.Index = i
+			path := filepath.Join(dir, fmt.Sprintf("%03d.html", i))
+			r := store(urls[i], i, path, defaultMaxRetries, defaultInitiaBackoff)
 			results = append(results, r)
 			continue
 		}

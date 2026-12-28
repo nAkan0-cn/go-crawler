@@ -37,7 +37,6 @@ func TestSummarizeResultsMixed(t *testing.T) {
 	}
 }
 
-// AI提供接入验证辅助；共享配置与两处调用由本人在需求讲解后修改。
 // 通过真实下载入口检查请求次数、最后结果、重复URL的Index和worker上限。
 func TestDownloadRetryIntegration(t *testing.T) {
 	cases := []struct {
@@ -103,7 +102,7 @@ func TestDownloadRetryIntegration(t *testing.T) {
 			}
 			statuses := []int{200, 200, 503, 404, 200, 0}
 			bodies := []string{"recovered", "ok", "failed-3", "missing", "ok", ""}
-			wantAttempts := []int{2, 1, 3, 1, 1, 1} // AI新增：每个输入单独计数，非法URL也算一次调用。
+			wantAttempts := []int{2, 1, 3, 1, 1, 1} // 每个网址单独计数，非法网址也算一次
 			for i, result := range got {
 				if result.Index != i || result.URL != urls[i] {
 					t.Errorf("result[%d]: Index=%d URL=%q, want input position/URL", i, result.Index, result.URL)
@@ -153,7 +152,7 @@ func TestDownloadRetryEmptyInput(t *testing.T) {
 	}
 }
 
-// AI提供汇总边界验证；统计核心与待补的Mixed代表测试由本人编写。
+// 汇总的边界：空输入、全部失败、重试过的任务。
 func TestSummarizeResultsBoundaries(t *testing.T) {
 	cases := []struct {
 		name    string

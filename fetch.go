@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"path/filepath"
 	"sync"
+	"time"
 )
 
-// DownloadAll 在worker内完成当前URL的重试/等待，再领取下一任务。
-// 调用层填写Index、收集层按Index保持输入顺序；workers<=0仍按1处理。
-// 2026-10-14：本人按讲解首版接入正确，AI入口/空输入与race检查通过。
+// DownloadAll 用 workers 个 goroutine 同时下载，结果和 urls 的顺序一样；workers 小于 1 时按 1 算。
+// dir 不为空时，第 i 个网址存成 dir 里的 000.html、001.html……用编号是因为网址会重复，还可能带文件名不允许的字符。
 func DownloadAll(urls []string, workers int, dir string) []Result {
 	if workers <= 0 {
 		workers = 1
@@ -24,8 +24,8 @@ func DownloadAll(urls []string, workers int, dir string) []Result {
 			defer wg.Done()
 			for i := range jobs {
 				if dir != "" {
-					r := fetchOneWithRetry(urls[i], filepath.Join(dir, fmt.Sprintf("%03d.html", i)), defaultMaxRetries, defaultInitiaBackoff)
-					r.Index = i
+					path := filepath.Join(dir, fmt.Sprintf("%03d.html", i))
+					r := store(urls[i], i, path, defaultMaxRetries, defaultInitiaBackoff)
 					results <- r
 					continue
 				}
@@ -53,4 +53,11 @@ func DownloadAll(urls []string, workers int, dir string) []Result {
 		res[r.Index] = r
 	}
 	return res
+}
+
+// store 下载一个网址，存成 path，并记下它的位置。
+func store(url string, i int, path string, maxTry int, backoff time.Duration) Result {
+	r := fetchOneWithRetry(url, path, maxTry, backoff)
+	r.Index = i
+	return r
 }

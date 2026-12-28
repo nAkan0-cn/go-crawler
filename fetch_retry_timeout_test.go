@@ -12,8 +12,7 @@ import (
 	"time"
 )
 
-// AI提供实际请求验证；重试判断和循环核心仍由本人编写。
-// 慢轮等待请求context被客户端取消，避免服务端固定睡眠继续拖长测试收尾。
+// 慢的那几次一直等到客户端取消，不让测试白等。
 func TestFetchOneWithRetryDeadline(t *testing.T) {
 	cases := []struct {
 		name            string

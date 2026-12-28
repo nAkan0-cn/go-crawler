@@ -13,11 +13,8 @@ import (
 	"testing"
 )
 
-// 本人经需求/API讲解后首版调用与五项断言正确；辅助传输由AI提供，不访问外网。
-// 2026-10-15：18:59:03保存版目标测试实际通过；尝试2次，其中重试1次。
+// 第一次网络超时，第二次成功。不访问外网。
 func TestFetchOneWithRetryNetworkTimeoutThenSuccess(t *testing.T) {
-
-	// 安装受控传输后验证网络超时后成功；测试结束自动恢复默认客户端。
 
 	probe := installRetryNetworkTransport(t, false)
 
@@ -83,7 +80,7 @@ func (p *retryNetworkTransportProbe) RoundTrip(req *http.Request) (*http.Respons
 	}, nil
 }
 
-// AI补充边界验证；上方超时后成功测试的调用及五项断言由本人实现。
+// 网络超时用完次数、不许重试、非超时错误。
 func TestFetchOneWithRetryNetworkErrorBoundaries(t *testing.T) {
 	ordinaryNetworkErr := &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("test non-timeout failure")}
 	cases := []struct {
@@ -109,7 +106,7 @@ func TestFetchOneWithRetryNetworkErrorBoundaries(t *testing.T) {
 			if probe.calls.Load() != tc.wantCalls {
 				t.Errorf("attempts=%d, want %d", probe.calls.Load(), tc.wantCalls)
 			}
-			// AI新增：核对返回计数，不能只检查辅助实际调用次数。
+			// 返回的次数也要对，不能只看实际请求了几次。
 			if got.Attempts != int(tc.wantCalls) {
 				t.Errorf("returned Attempts=%d, want %d", got.Attempts, tc.wantCalls)
 			}

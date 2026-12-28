@@ -10,7 +10,6 @@ import (
 	"time"
 )
 
-// AI提供验证辅助，等待变量/递增/循环位置的核心由本人编写。
 // 记录实际请求时刻；时间上界带容差，用于检出错误的额外等待。
 func TestFetchOneWithRetryBackoff(t *testing.T) {
 	cases := []struct {

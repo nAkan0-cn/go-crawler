@@ -10,20 +10,17 @@ import (
 // 中途出错时返回这个错误，不留下写了一半的文件，也不动以前存好的旧文件。
 func saveBody(path string, body io.Reader) (int64, error) {
 
-	f, err := os.Create(path + ".part")
+	name := path + ".part"
+
+	f, err := os.Create(name)
 	if err != nil {
-		f.Close()
-		err1 := os.Remove(path + ".part")
-		if err1 != nil {
-			log.Println(err1)
-		}
 		return 0, err
 	}
 
 	n, err := io.Copy(f, body)
 	if err != nil {
 		f.Close()
-		err1 := os.Remove(path + ".part")
+		err1 := os.Remove(name)
 		if err1 != nil {
 			log.Println(err1)
 		}
@@ -33,16 +30,16 @@ func saveBody(path string, body io.Reader) (int64, error) {
 	err1 := f.Close()
 	if err1 != nil {
 		f.Close()
-		err2 := os.Remove(path + ".part")
+		err2 := os.Remove(name)
 		if err2 != nil {
 			log.Println(err2)
 		}
 		return n, err1
 	}
 
-	err2 := os.Rename(path+".part", path)
+	err2 := os.Rename(name, path)
 	if err2 != nil {
-		err3 := os.Remove(path + ".part")
+		err3 := os.Remove(name)
 		if err3 != nil {
 			log.Println(err3)
 		}

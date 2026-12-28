@@ -1,7 +1,6 @@
 package main
 
-// 辅助测试（AI 编写，不要改）：第 2 步，把 saveBody 接进下载流程。
-// 运行：go test -v -count=1 -timeout 60s -run TestStore
+// 下载并存成文件：单次、超时、重试、串行和并行。
 
 import (
 	"fmt"

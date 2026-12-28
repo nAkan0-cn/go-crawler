@@ -12,8 +12,7 @@ import (
 	"time"
 )
 
-// AI提供验证辅助代码；fetchOneWithRetry核心逻辑由本人在教学后编写。
-// 本阶段HTTP5xx和单次截止时间可重试；非截止的请求或正文错误先停止。
+// 5xx 要重试，成功和 4xx 不重试。
 func TestFetchOneWithRetryHTTPResponse(t *testing.T) {
 	cases := []struct {
 		name       string
@@ -48,7 +47,7 @@ func TestFetchOneWithRetryHTTPResponse(t *testing.T) {
 			if int(calls.Load()) != tc.wantCalls {
 				t.Errorf("请求次数：实际%d，预期%d", calls.Load(), tc.wantCalls)
 			}
-			// AI新增：成功提前结束、HTTP失败耗尽和0重试都应保留实际次数。
+			// 成功提前结束、失败用完次数、不许重试，都要留下实际次数。
 			if got.Attempts != tc.wantCalls {
 				t.Errorf("returned Attempts=%d, want %d", got.Attempts, tc.wantCalls)
 			}

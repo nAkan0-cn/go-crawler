@@ -10,7 +10,6 @@ import (
 	"time"
 )
 
-// AI提供验证辅助；不替写shouldRetryError核心。
 // net.Pipe是进程内连接，不访问外网；设置读取期限后获得真实I/O超时。
 func TestShouldRetryErrorNetworkKinds(t *testing.T) {
 	reader, writer := net.Pipe()
@@ -52,8 +51,7 @@ func TestShouldRetryErrorNetworkKinds(t *testing.T) {
 	}
 }
 
-// 人工边界探针：错误链含取消，同时外层报告超时，检验需求中的“取消优先”。
-// 此类型只用于测试，不表示正常context.Canceled会报告超时。
+// cancelTimeoutProbe 既是取消、又报告自己超时，用来检查"取消优先"。
 type cancelTimeoutProbe struct{}
 
 func (cancelTimeoutProbe) Error() string   { return "timeout report wrapping cancellation" }

@@ -1,7 +1,6 @@
 package main
 
-// 辅助测试（AI 编写，不要改）：第 1 步 saveBody。
-// 运行：go test -v -count=1 -timeout 30s -run TestSaveBody
+// 把内容存成文件：正常、断开、改名失败、内存。
 
 import (
 	"errors"

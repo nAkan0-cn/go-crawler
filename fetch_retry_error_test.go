@@ -7,8 +7,7 @@ import (
 	"testing"
 )
 
-// AI提供分类验证辅助；shouldRetryError核心由本人根据阶段规则/API编写。
-// fmt.Errorf的%w保留原错误，下面的用例可检出仅用==无法识别包装的实现。
+// fmt.Errorf 的 %w 会保留原来的错误，只用 == 比较认不出来。
 func TestShouldRetryError(t *testing.T) {
 	wrappedDeadline := fmt.Errorf("download: %w", context.DeadlineExceeded)
 	cases := []struct {
