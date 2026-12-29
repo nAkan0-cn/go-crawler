@@ -25,11 +25,11 @@ func DownloadAll(urls []string, workers int, dir string) []Result {
 			for i := range jobs {
 				if dir != "" {
 					path := filepath.Join(dir, fmt.Sprintf("%03d.html", i))
-					r := store(urls[i], i, path, defaultMaxRetries, defaultInitiaBackoff)
+					r := store(urls[i], i, path, defaultMaxRetries, defaultInitialBackoff)
 					results <- r
 					continue
 				}
-				r := fetchOneWithRetry(urls[i], "", defaultMaxRetries, defaultInitiaBackoff)
+				r := fetchOneWithRetry(urls[i], "", defaultMaxRetries, defaultInitialBackoff)
 				r.Index = i
 				results <- r
 			}

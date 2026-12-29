@@ -8,20 +8,13 @@ import (
 )
 
 const (
-	defaultMaxRetries    = 2
-	defaultInitiaBackoff = 100 * time.Millisecond
+	defaultMaxRetries     = 2
+	defaultInitialBackoff = 100 * time.Millisecond
 )
 
 // shouldRetryHTTPStatus 判断这个状态码要不要重试：只有 500～599（服务器出错）才重试。
 func shouldRetryHTTPStatus(statusCode int) bool {
-
-	if statusCode >= 200 && statusCode <= 499 || statusCode == 600 {
-		return false
-	}
-	if statusCode >= 500 && statusCode <= 599 {
-		return true
-	}
-	return false
+	return statusCode >= 500 && statusCode <= 599
 }
 
 // shouldRetryError 判断这个错误要不要重试：超时才重试。
@@ -54,22 +47,20 @@ func shouldRetryError(err error) bool {
 // 返回最后一次的结果；Duration 是从头到尾的总时间，Attempts 是一共请求了几次。
 func fetchOneWithRetry(url string, path string, maxRetries int, initialBackoff time.Duration) Result {
 
-	atttemps := 0
+	attempts := 0
 	var last Result
 	start := time.Now()
 	wait := 1 // 等待时间的倍数，每次翻倍
 
 	for i := 1; i <= maxRetries+1; i++ {
 
-		if i == 1 { // 第一次不用等
-		} else {
-			d := initialBackoff * time.Duration(wait)
-			time.Sleep(d)
+		if i > 1 { // 第一次不用等
+			time.Sleep(initialBackoff * time.Duration(wait))
 			wait *= 2
 		}
 		last = fetchOneWithContext(url, path)
-		atttemps++
-		last.Attempts = atttemps
+		attempts++
+		last.Attempts = attempts
 
 		if last.Err != nil {
 			if shouldRetryError(last.Err) {

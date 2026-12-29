@@ -15,18 +15,6 @@ type DownloadSummary struct {
 	RetriedTasks  int //Attempts > 1 的任务条数
 }
 
-func countRecoveredTasks(result []Result) int {
-
-	count := 0
-
-	for _, res := range result {
-		if res.Attempts > 1 && res.Err == nil && res.StatusCode < 400 {
-			count++
-		}
-	}
-	return count
-}
-
 func summarizeResults(results []Result) DownloadSummary {
 
 	sum := DownloadSummary{}
@@ -69,27 +57,10 @@ func main() {
 		"http://localhost:8080/error",
 		"http://localhost:8080/big",
 	}
-	urlss := []string{
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
-		"http://localhost:8080/slow",
+	// 测速用：20 个一样的请求，每个固定等 200 毫秒。
+	speedURLs := make([]string, 20)
+	for i := range speedURLs {
+		speedURLs[i] = "http://localhost:8080/slow"
 	}
 
 	err := os.MkdirAll("downloads", 0o755)
@@ -99,7 +70,7 @@ func main() {
 
 	var choice int
 	for {
-		fmt.Println("请输入你要选择串行下载（1）还是并行下载（2）退出（3）或是测试(4)")
+		fmt.Println("请选择：1 一个一个下载，2 用 4 个 goroutine 一起下载，3 退出，4 测速")
 		fmt.Scanln(&choice)
 
 		switch choice {
@@ -117,22 +88,22 @@ func main() {
 			return
 		case 4:
 			start := time.Now()
-			ans := DownloadAllSerial(urlss, "downloads")
+			ans := DownloadAllSerial(speedURLs, "downloads")
 			total := time.Since(start)
 			printResults("串行", ans, total)
 
 			start = time.Now()
-			ans = DownloadAll(urlss, 1, "downloads")
+			ans = DownloadAll(speedURLs, 1, "downloads")
 			total = time.Since(start)
 			printResults("一个并发", ans, total)
 
 			start = time.Now()
-			ans = DownloadAll(urlss, 4, "downloads")
+			ans = DownloadAll(speedURLs, 4, "downloads")
 			total = time.Since(start)
 			printResults("四个并发", ans, total)
 
 			start = time.Now()
-			ans = DownloadAll(urlss, 8, "downloads")
+			ans = DownloadAll(speedURLs, 8, "downloads")
 			total = time.Since(start)
 			printResults("八个并发", ans, total)
 		}
